@@ -219,6 +219,11 @@ def _(mo):
 
 
 @app.cell
+def _():
+    return
+
+
+@app.cell
 def _(database, duckdb):
     with duckdb.connect(database) as _con:
         _con.execute("""
@@ -292,7 +297,28 @@ def _():
 
 
 @app.cell
-def _():
+def _(database, duckdb):
+    try:
+        with duckdb.connect(database) as _con:
+            _con.execute("INSERT INTO town_bills VALUES ('Wellesley', 2008, 9405)")
+        bill_duplicate_result = "accepted"
+    except duckdb.ConstraintException as _error:
+        bill_duplicate_result = str(_error)
+
+    bill_duplicate_result
+    return
+
+
+@app.cell
+def _(database, duckdb):
+    try:
+        with duckdb.connect(database) as _con:
+            _con.execute("INSERT INTO town_bills VALUES ('Nowhere', 2008, 9405)")
+        bill_missing_town_result = "accepted"
+    except duckdb.ConstraintException as _error:
+        bill_missing_town_result = str(_error)
+
+    bill_missing_town_result
     return
 
 
@@ -451,7 +477,7 @@ def _(ask):
         AS avg_pop, round(avg(average_single_family_bill_dollars), 2) AS avg_bill, max(population) AS max_pop
         FROM towns
         GROUP BY county
- 
+
     """
        )
     return
@@ -514,6 +540,20 @@ def _(mo):
 
 @app.cell
 def _(ask):
+    ask("SELECT count(*) AS total_towns FROM towns")
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The county counts add up to 351 because every town belongs to exactly one county. GROUP BY puts each row of `towns` into exactly one group, so no town is counted twice and none is left out. The group counts therefore have to add up to the number of rows in `towns`, which is 351.
+    """)
+    return
+
+
+@app.cell
+def _(ask):
     ask("""
         SELECT county,
                sum(population) AS total_population,
@@ -523,6 +563,12 @@ def _(ask):
         GROUP BY county
         ORDER BY total_population DESC
     """)
+    return
+
+
+@app.cell
+def _(ask):
+    ask("SELECT sum(population) AS total_population FROM towns")
     return
 
 
