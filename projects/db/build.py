@@ -6,6 +6,11 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    return
+
+
+@app.cell
+def _():
     import duckdb
     import marimo as mo
 

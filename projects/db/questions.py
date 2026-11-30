@@ -26,7 +26,7 @@ def _(duckdb, mo):
 
 @app.cell
 def _():
-    as_of = "2026-11-05"
+    as_of = "2026-11-24"
     return (as_of,)
 
 
@@ -62,6 +62,12 @@ def _(ask):
         JOIN trips  ON trips.trip_id = bookings.trip_id
         JOIN rivers ON rivers.river_id = trips.river_id
     """)
+    return
+
+
+@app.cell
+def _(ask):
+    ask("SELECT table_name FROM information_schema.tables ORDER BY table_name")
     return
 
 
@@ -495,7 +501,6 @@ def _(ask):
 def _(cancellations):
     print(int(cancellations["trips"].sum()), int(cancellations["cancelled"].sum()))
     assert int(cancellations["trips"].sum()) == 300 and int(cancellations["cancelled"].sum()) 
-
     return
 
 
@@ -626,6 +631,12 @@ app._unparsable_cell(
     """,
     name="_"
 )
+
+
+@app.cell
+def _(ask):
+    ask("SELECT state, name FROM rivers ORDER BY state, name")
+    return
 
 
 @app.cell(hide_code=True)

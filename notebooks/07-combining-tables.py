@@ -98,21 +98,13 @@ def _(duckdb):
     return (ask,)
 
 
-app._unparsable_cell(
-    r"""
-    breaking bad= thriller, western 
-    simpson = Comedy 
-
-
-
-
-
-
-
-
-    """,
-    name="_"
-)
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    breaking bad= thriller, western
+    simpson = Comedy
+    """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -233,6 +225,41 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT t.name, t.county, t.population, c.population AS county_population
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+        ORDER BY t.population DESC
+    """)
+    return
+
+
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT t.name, t.county,
+               round(100.0 * t.population / c.population, 1) AS share
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+        ORDER BY share DESC
+        LIMIT 5
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Why 351 rows? Every town names exactly one county, and each county name appears only once in counties. So each town matches exactly one county row, and the join keeps all 351 towns without dropping or repeating any.
+
+
+    Why is Nantucket exactly 100? Nantucket County has only one town, Nantucket, so the town's population is the whole county's population.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -290,6 +317,17 @@ def _(mo):
     *Check yourself: four territories, Columbia, Bentonville, Dallas and Austin.*
 
     **Going further.** List the employees with the number of territories each covers, and check that the counts add up to the rows of `employee_territories`. Then find the same four territories with `WHERE NOT EXISTS (...)`.
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT t.TerritoryID, t.TerritoryDescription
+        FROM territories AS t
+        LEFT JOIN employee_territories AS et ON et.TerritoryID = t.TerritoryID
+        WHERE et.EmployeeID IS NULL
     """)
     return
 
@@ -395,6 +433,27 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT ShipCountry, sum(Freight) AS freight
+        FROM orders
+        GROUP BY ShipCountry
+        ORDER BY freight DESC
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT count(*) AS countries, sum(freight) AS total
+        FROM (SELECT ShipCountry, sum(Freight) AS freight
+              FROM orders GROUP BY ShipCountry)
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -411,6 +470,40 @@ def _(mo):
     *Check yourself: Beverages first, with about 13,375,939, and all eight, added before rounding, give 63,856,337.63.*
 
     **Going further.** Compute revenue by category for each year, and find the category that grew the most.
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT c.CategoryName,
+               round(sum(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS revenue
+        FROM order_details AS d
+        JOIN orders     AS o ON o.OrderID = d.OrderID
+        JOIN products   AS p ON p.ProductID = d.ProductID
+        JOIN categories AS c ON c.CategoryID = p.CategoryID
+        WHERE o.ShipCountry = 'USA'
+        GROUP BY c.CategoryName
+        ORDER BY revenue DESC
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT
+          (SELECT sum(d.UnitPrice * d.Quantity * (1 - d.Discount))
+           FROM order_details AS d
+           JOIN orders AS o ON o.OrderID = d.OrderID
+           WHERE o.ShipCountry = 'USA') AS usa_total,
+          (SELECT sum(d.UnitPrice * d.Quantity * (1 - d.Discount))
+           FROM order_details AS d
+           JOIN orders     AS o ON o.OrderID = d.OrderID
+           JOIN products   AS p ON p.ProductID = d.ProductID
+           JOIN categories AS c ON c.CategoryID = p.CategoryID
+           WHERE o.ShipCountry = 'USA') AS sum_of_categories
     """)
     return
 
@@ -434,7 +527,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    I want to know Which customers come from the richest town
+    Which customers are in the 3 cities with the most total freight?
     """)
     return
 
@@ -554,7 +647,7 @@ def _(mo, os, pl):
             return pl.DataFrame(_cursor.fetchall(), schema=_columns, orient="row")
 
     ask_server("SELECT TOP 5 SalesOrderID, OrderDate, Freight FROM Sales.SalesOrderHeader ORDER BY SalesOrderID")
-    return
+    return (ask_server,)
 
 
 @app.cell(hide_code=True)
@@ -577,6 +670,67 @@ def _(mo):
     3. Find the customers in `Sales.Customer` who never placed an order, and the products in `Production.Product` that never sold. *Check yourself: 701 customers and 238 products.*
 
     **Going further.** Answer one question of your own about AdventureWorks that needs three tables, and check it against a total you can get from one of them.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The query first adds up freight for every city (town_totals) and keeps the top 3.
+    It then joins that back to customers on city and country, to list every customer in those 3 cities. City and country are joined together because the same city name can exist in two countries.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Q2; For Fun
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Which are the 5 richest towns by income per person, and what share of their county's population do they hold?
+    """)
+    return
+
+
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT t.name, t.county, t.income_per_capita_dollars,
+               round(100.0 * t.population / c.population, 1) AS share_of_county
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+        ORDER BY t.income_per_capita_dollars DESC
+        LIMIT 5
+    """)
+    return
+
+
+@app.cell
+def _(ask_server):
+    ask_server("""
+    SELECT
+      (SELECT COUNT(*) FROM Sales.SalesOrderHeader) AS headers,
+      (SELECT COUNT(*) FROM Sales.SalesOrderDetail) AS details,
+      (SELECT COUNT(*) FROM Sales.SalesOrderHeader h
+         JOIN Sales.SalesOrderDetail d ON d.SalesOrderID = h.SalesOrderID) AS joined
+    """)
+    return
+
+
+@app.cell
+def _(ask_server):
+    ask_server("""
+    SELECT
+      (SELECT SUM(Freight) FROM Sales.SalesOrderHeader) AS freight,
+      (SELECT SUM(h.Freight) FROM Sales.SalesOrderHeader h
+         JOIN Sales.SalesOrderDetail d ON d.SalesOrderID = h.SalesOrderID) AS freight_after_join
     """)
     return
 
@@ -609,6 +763,31 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT t.TerritoryDescription,
+               count(et.EmployeeID) AS employees
+        FROM territories AS t
+        LEFT JOIN employee_territories AS et ON et.TerritoryID = t.TerritoryID
+        GROUP BY t.TerritoryID, t.TerritoryDescription
+        ORDER BY employees, t.TerritoryDescription
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT count(*) AS territories, sum(employees) AS total
+        FROM (SELECT t.TerritoryID, count(et.EmployeeID) AS employees
+              FROM territories AS t
+              LEFT JOIN employee_territories AS et ON et.TerritoryID = t.TerritoryID
+              GROUP BY t.TerritoryID)
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -621,6 +800,30 @@ def _(mo):
     **In the project:** like scenario A's question 6 and scenario D's question 6, and the note under scenario C's questions.
 
     **Going further.** Add each employee's total freight, and check it against `orders` alone.
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        WITH o AS (
+            SELECT EmployeeID, count(*) AS n_orders
+            FROM orders
+            GROUP BY EmployeeID
+        ),
+        t AS (
+            SELECT EmployeeID, count(*) AS n_territories
+            FROM employee_territories
+            GROUP BY EmployeeID
+        )
+        SELECT e.EmployeeID, e.FirstName, e.LastName,
+               coalesce(o.n_orders, 0)      AS orders,
+               coalesce(t.n_territories, 0) AS territories
+        FROM employees AS e
+        LEFT JOIN o ON o.EmployeeID = e.EmployeeID
+        LEFT JOIN t ON t.EmployeeID = e.EmployeeID
+        ORDER BY orders DESC
     """)
     return
 
@@ -641,6 +844,36 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT s.CompanyName AS shipper,
+               count(*)       AS orders,
+               sum(o.Freight) AS freight
+        FROM orders AS o
+        JOIN shippers AS s ON s.ShipperID = o.ShipVia
+        WHERE o.OrderDate >= DATE '2023-10-28' - INTERVAL 90 DAY
+        GROUP BY s.CompanyName
+        ORDER BY orders DESC
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT s.CompanyName AS shipper,
+               month(o.OrderDate) AS month,
+               count(*) AS orders
+        FROM orders AS o
+        JOIN shippers AS s ON s.ShipperID = o.ShipVia
+        WHERE year(o.OrderDate) = 2023
+        GROUP BY s.CompanyName, month
+        ORDER BY shipper, month
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -653,6 +886,40 @@ def _(mo):
     **In the project:** like scenario A's question 4 and scenario C's question 3.
 
     **Going further.** The products whose revenue is above the average of their own category.
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        WITH cat AS (
+            SELECT c.CategoryName,
+                   sum(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS revenue
+            FROM order_details AS d
+            JOIN products   AS p ON p.ProductID = d.ProductID
+            JOIN categories AS c ON c.CategoryID = p.CategoryID
+            GROUP BY c.CategoryName
+        )
+        SELECT CategoryName, round(revenue, 2) AS revenue
+        FROM cat
+        WHERE revenue > (SELECT avg(revenue) FROM cat)
+        ORDER BY revenue DESC
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT round(avg(revenue), 0) AS average_category_revenue
+        FROM (
+            SELECT p.CategoryID,
+                   sum(d.UnitPrice * d.Quantity * (1 - d.Discount)) AS revenue
+            FROM order_details AS d
+            JOIN products AS p ON p.ProductID = d.ProductID
+            GROUP BY p.CategoryID
+        )
     """)
     return
 
