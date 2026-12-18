@@ -15,7 +15,7 @@
 
 import marimo
 
-__generated_with = "0.26.1"
+__generated_with = "0.24.2"
 app = marimo.App(width="medium", sql_output="polars")
 
 
@@ -486,6 +486,18 @@ def _(mo):
     return
 
 
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    validation_accuracy(LogisticRegression(), ["days_since_last"])
+    return
+
+
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    validation_accuracy(LogisticRegression(), ["log_orders"])#
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -670,6 +682,42 @@ def _(mo):
     return
 
 
+@app.cell
+def _(more_features, validation_accuracy):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    validation_accuracy(HistGradientBoostingClassifier(random_state=0), more_features)
+    return (HistGradientBoostingClassifier,)
+
+
+@app.cell
+def _(
+    HistGradientBoostingClassifier,
+    accuracy_score,
+    more_features,
+    training_features,
+):
+    _hgb = HistGradientBoostingClassifier(random_state=0).fit(
+        training_features.select(more_features), training_features["bought_again"]
+    )
+    round(
+        accuracy_score(
+            training_features["bought_again"],
+            _hgb.predict(training_features.select(more_features)),
+        ),
+        3,
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    HistGradientBoostingClassifier has a validation accuracy of 0.659 and a training accuracy of 0.831. It is overfitting, because the training result is far above the validation result (a gap of about 0.17). I would give the marketing team the logistic regression on days_since_last and log_orders. Its validation accuracy is 0.695, higher than the boosting model's 0.659, it has almost no gap between training and validation, and a person can read its coefficients.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -815,6 +863,22 @@ def _(mo):
     2. In a markdown cell, name the baseline you would compare it with, and explain how you would test it before showing a prediction to a user.
 
     **Going further.** Add the model to your product: go through sections 4 to 7 on your own table, and show each prediction with its result on the test rows.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    My product could predict whether a gauge's summer maximum water temperature will go above a cutoff (too warm for trout) next summer. Each row is one gauge in one year, and the answer is known for past years. The features are the previous summer's maximum, the June average, and the state.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The baseline would be "same as last year": predict that a gauge will be above the cutoff next summer if it was above it this summer. I would train on earlier years and test once on the latest year, never choosing the model by the test result, and show the test accuracy next to every prediction.
     """)
     return
 
